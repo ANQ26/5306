@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵动智碳 - 动态节能建筑系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+        :root {
+            --primary-color: #10b981;
+            --primary-dark: #059669;
+            --secondary-color: #3b82f6;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #475569;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1f2e 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-header {
+            background: rgba(30, 41, 59, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.online {
+            background: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .main-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .grid-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-icon.green { background: rgba(16, 185, 129, 0.2); color: var(--primary-color); }
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.2); color: var(--secondary-color); }
+        .stat-icon.orange { background: rgba(245, 158, 11, 0.2); color: var(--warning-color); }
+        .stat-icon.red { background: rgba(239, 68, 68, 0.2); color: var(--danger-color); }
+
+        .stat-trend {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.85rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .stat-trend.up { background: rgba(16, 185, 129, 0.1); color: var(--primary-color); }
+        .stat-trend.down { background: rgba(239, 68, 68, 0.1); color: var(--danger-color); }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .grid-two-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chart-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .chart-btn:hover, .chart-btn.active {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .grid-three-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .control-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .control-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: var(--bg-dark);
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: var(--primary-color);
+        }
+
+        .toggle-knob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active .toggle-knob {
+            left: 27px;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .control-name {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .control-value {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--bg-dark);
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-badge.on { background: rgba(16, 185, 129, 0.2); color: var(--primary-color); }
+        .status-badge.off { background: rgba(148, 163, 184, 0.2); color: var(--text-secondary); }
+
+        .heatmap-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .heatmap-grid {
+            display: grid;
+            gap: 4px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .heatmap-cell {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .heatmap-cell.person::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            height: 60%;
+            background: rgba(59, 130, 246, 0.8);
+            border-radius: 50%;
+            animation: pulse-person 2s infinite;
+        }
+
+        @keyframes pulse-person {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+        }
+
+        .heatmap-legend {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+        }
+
+        .simulation-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .simulation-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .input-group input {
+            padding: 0.75rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .environment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .env-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .env-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .env-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .env-unit {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.75rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-fill.green { background: linear-gradient(90deg, var(--primary-color), #34d399); }
+        .progress-fill.blue { background: linear-gradient(90deg, var(--secondary-color), #60a5fa); }
+        .progress-fill.orange { background: linear-gradient(90deg, var(--warning-color), #fbbf24); }
+
+        .carbon-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .carbon-stat {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+
+        .carbon-stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .carbon-icon {
+            font-size: 1.5rem;
+        }
+
+        .carbon-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .carbon-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .equivalent-section {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .equivalent-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .equivalent-items {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .equivalent-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .equivalent-icon {
+            font-size: 2.5rem;
+        }
+
+        .equivalent-info h4 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .equivalent-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .main-container {
+                padding: 1rem;
+            }
+
+            .grid-dashboard,
+            .grid-two-col,
+            .grid-three-col {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                overflow-x: auto;
+                padding-bottom: 0.5rem;
+            }
+        }
+
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--primary-color);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.success {
+            border-color: var(--primary-color);
+        }
+
+        .notification.warning {
+            border-color: var(--warning-color);
+        }
+
+        .notification.error {
+            border-color: var(--danger-color);
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🌿</div>
+                <div class="logo-text">
+                    <h1>灵动智碳</h1>
+                    <p>动态节能建筑系统 | Smart Carbon System</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator">
+                    <div class="status-dot online"></div>
+                    <span style="font-size: 0.875rem;">系统运行中</span>
+                </div>
+                <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                    实时更新: <span id="last-update">--</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">仪表盘</button>
+            <button class="tab-btn" data-tab="environment">环境监测</button>
+            <button class="tab-btn" data-tab="occupancy">人员分布</button>
+            <button class="tab-btn" data-tab="energy">能耗分析</button>
+            <button class="tab-btn" data-tab="carbon">碳足迹</button>
+            <button class="tab-btn" data-tab="control">系统控制</button>
+            <button class="tab-btn" data-tab="simulation">模拟测试</button>
+        </div>
+
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="grid-dashboard">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon green">🌡️</div>
+                        <div class="stat-trend down" id="temp-trend">
+                            <span>稳定</span>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="current-temp">--</div>
+                    <div class="stat-label">当前温度 (°C)</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon blue">👥</div>
+                        <div class="stat-trend up" id="occupancy-trend">
+                            <span>--</span>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="occupancy-count">--</div>
+                    <div class="stat-label">当前人员数</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon orange">⚡</div>
+                        <div class="stat-trend down" id="energy-trend">
+                            <span>--</span>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="total-power">--</div>
+                    <div class="stat-label">实时能耗 (kW)</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon green">🌍</div>
+                        <div class="stat-trend up" id="carbon-trend">
+                            <span>--</span>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="carbon-saved">--</div>
+                    <div class="stat-label">累计减碳 (kg)</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon blue">📊</div>
+                        <div class="stat-trend up">
+                            <span>节省</span>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="savings-percentage">--</div>
+                    <div class="stat-label">节能率 (%)</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill green" id="savings-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon green">✨</div>
+                        <div class="stat-trend up">
+                            <span>良好</span>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="comfort-score">--</div>
+                    <div class="stat-label">舒适度评分</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill blue" id="comfort-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-two-col">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">环境参数趋势</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-period="15">15分钟</button>
+                            <button class="chart-btn" data-period="60">1小时</button>
+                            <button class="chart-btn" data-period="180">3小时</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="environment-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">能耗与人员趋势</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-period="15">15分钟</button>
+                            <button class="chart-btn" data-period="60">1小时</button>
+                            <button class="chart-btn" data-period="180">3小时</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="energy-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-three-col">
+                <div class="control-panel">
+                    <div class="control-header">
+                        <h3 class="control-title">
+                            <span>💡</span> 照明控制
+                        </h3>
+                        <div class="control-toggle">
+                            <span class="status-badge on" id="lighting-status">运行中</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">亮度级别</span>
+                            <span class="control-value" id="lighting-level-value">--</span>
+                        </div>
+                        <input type="range" class="slider" id="lighting-slider" min="0" max="100" value="50">
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">功率消耗</span>
+                            <span class="control-value" id="lighting-power">-- kW</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="control-header">
+                        <h3 class="control-title">
+                            <span>❄️</span> HVAC控制
+                        </h3>
+                        <div class="control-toggle">
+                            <span class="status-badge on" id="hvac-status">--</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">目标温度</span>
+                            <span class="control-value" id="hvac-target-temp">-- °C</span>
+                        </div>
+                        <input type="range" class="slider" id="hvac-temp-slider" min="16" max="32" value="24">
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">运行模式</span>
+                            <span class="control-value" id="hvac-mode">--</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">功率消耗</span>
+                            <span class="control-value" id="hvac-power">-- kW</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="control-header">
+                        <h3 class="control-title">
+                            <span>🌬️</span> 通风控制
+                        </h3>
+                        <div class="control-toggle">
+                            <span class="status-badge on" id="ventilation-status">--</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">风量级别</span>
+                            <span class="control-value" id="ventilation-level-value">--</span>
+                        </div>
+                        <input type="range" class="slider" id="ventilation-slider" min="0" max="100" value="50">
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">功率消耗</span>
+                            <span class="control-value" id="ventilation-power">-- kW</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="environment-tab" class="tab-content">
+            <div class="environment-grid">
+                <div class="env-card">
+                    <div class="env-value" id="env-temp">--</div>
+                    <div class="env-label">温度</div>
+                    <div class="env-unit">°C</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill green" id="temp-progress" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="env-card">
+                    <div class="env-value" id="env-humidity">--</div>
+                    <div class="env-label">湿度</div>
+                    <div class="env-unit">%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill blue" id="humidity-progress" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="env-card">
+                    <div class="env-value" id="env-co2">--</div>
+                    <div class="env-label">CO2浓度</div>
+                    <div class="env-unit">ppm</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill orange" id="co2-progress" style="width: 40%"></div>
+                    </div>
+                </div>
+                <div class="env-card">
+                    <div class="env-value" id="env-lux">--</div>
+                    <div class="env-label">光照度</div>
+                    <div class="env-unit">lux</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill green" id="lux-progress" style="width: 60%"></div>
+                    </div>
+                </div>
+                <div class="env-card">
+                    <div class="env-value" id="env-pressure">--</div>
+                    <div class="env-label">气压</div>
+                    <div class="env-unit">hPa</div>
+                </div>
+                <div class="env-card">
+                    <div class="env-value" id="env-sound">--</div>
+                    <div class="env-label">噪音</div>
+                    <div class="env-unit">dB</div>
+                </div>
+            </div>
+
+            <div class="grid-two-col" style="margin-top: 1.5rem;">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">温度历史趋势</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="temp-history-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">湿度历史趋势</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="humidity-history-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="occupancy-tab" class="tab-content">
+            <div class="grid-two-col">
+                <div class="heatmap-container">
+                    <h3 class="chart-title" style="margin-bottom: 1rem;">房间热力图</h3>
+                    <div class="heatmap-grid" id="heatmap-grid" style="grid-template-columns: repeat(8, 1fr);">
+                    </div>
+                    <div class="heatmap-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #1e3a5f;"></div>
+                            <span>20°C</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #2d5a87;"></div>
+                            <span>24°C</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #d4a574;"></div>
+                            <span>28°C</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e87c4c;"></div>
+                            <span>32°C</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #dc2626;"></div>
+                            <span>36°C+</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: rgba(59, 130, 246, 0.8); border-radius: 50%;"></div>
+                            <span>人员</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <h3 class="control-title" style="margin-bottom: 1.5rem;">人员检测详情</h3>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">检测到的人员数</span>
+                            <span class="control-value" id="detected-people">--</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">活动强度</span>
+                            <span class="control-value" id="activity-level">--</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill blue" id="activity-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">检测置信度</span>
+                            <span class="control-value" id="detection-confidence">--</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill green" id="confidence-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">人员位置</span>
+                        </div>
+                        <div id="people-positions" style="background: var(--bg-dark); border-radius: 8px; padding: 1rem; font-size: 0.85rem;">
+                            暂无人员检测数据
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="energy-tab" class="tab-content">
+            <div class="grid-dashboard">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon blue">💡</div>
+                    </div>
+                    <div class="stat-value" id="lighting-energy">--</div>
+                    <div class="stat-label">照明能耗 (kW)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon orange">❄️</div>
+                    </div>
+                    <div class="stat-value" id="hvac-energy">--</div>
+                    <div class="stat-label">HVAC能耗 (kW)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon green">🌬️</div>
+                    </div>
+                    <div class="stat-value" id="ventilation-energy">--</div>
+                    <div class="stat-label">通风能耗 (kW)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-icon red">📊</div>
+                    </div>
+                    <div class="stat-value" id="total-energy">--</div>
+                    <div class="stat-label">总能耗 (kW)</div>
+                </div>
+            </div>
+
+            <div class="grid-two-col">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">能耗构成</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="energy-pie-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">能耗趋势对比</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="energy-comparison-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="carbon-tab" class="tab-content">
+            <div class="carbon-stats">
+                <div class="carbon-stat">
+                    <div class="carbon-stat-header">
+                        <span class="carbon-icon">⚡</span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">当前</span>
+                    </div>
+                    <div class="carbon-value" id="carbon-current">--</div>
+                    <div class="carbon-label">碳排放率 (kg CO2/h)</div>
+                </div>
+                <div class="carbon-stat">
+                    <div class="carbon-stat-header">
+                        <span class="carbon-icon">🌿</span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">已节省</span>
+                    </div>
+                    <div class="carbon-value" id="carbon-total-saved">--</div>
+                    <div class="carbon-label">累计减碳 (kg CO2)</div>
+                </div>
+                <div class="carbon-stat">
+                    <div class="carbon-stat-header">
+                        <span class="carbon-icon">📈</span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">节省率</span>
+                    </div>
+                    <div class="carbon-value" id="carbon-savings-rate">--</div>
+                    <div class="carbon-label">碳减排率 (%)</div>
+                </div>
+                <div class="carbon-stat">
+                    <div class="carbon-stat-header">
+                        <span class="carbon-icon">🔌</span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">能源来源</span>
+                    </div>
+                    <div class="carbon-value" id="carbon-source">--</div>
+                    <div class="carbon-label">当前能源类型</div>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">碳排放趋势</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="carbon-trend-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="equivalent-section">
+                <h4 class="equivalent-title">环保等效指标</h4>
+                <div class="equivalent-items">
+                    <div class="equivalent-item">
+                        <span class="equivalent-icon">🌳</span>
+                        <div class="equivalent-info">
+                            <h4 id="trees-equivalent">--</h4>
+                            <p>相当于种植的树木数</p>
+                        </div>
+                    </div>
+                    <div class="equivalent-item">
+                        <span class="equivalent-icon">🚗</span>
+                        <div class="equivalent-info">
+                            <h4 id="cars-equivalent">--</h4>
+                            <p>相当于减少的汽车行驶公里数</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="control-tab" class="tab-content">
+            <div class="grid-two-col">
+                <div class="control-panel">
+                    <div class="control-header">
+                        <h3 class="control-title">
+                            <span>🤖</span> 自适应模式
+                        </h3>
+                        <div class="control-toggle">
+                            <span style="font-size: 0.85rem; margin-right: 0.5rem;" id="adaptive-mode-text">已启用</span>
+                            <div class="toggle-switch active" id="adaptive-toggle">
+                                <div class="toggle-knob"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                        自适应模式会根据实时传感器数据、人员分布和预测结果，自动调节照明、温控和通风系统，实现最优节能效果。
+                    </p>
+                    
+                    <div class="control-group" style="margin-top: 1.5rem;">
+                        <button class="btn btn-secondary" id="reset-adaptive-btn" style="width: 100%;">
+                            重置为自适应模式
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <h3 class="control-title" style="margin-bottom: 1.5rem;">
+                        <span>⚙️</span> 手动控制
+                    </h3>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">照明亮度</span>
+                            <span class="control-value" id="ctrl-lighting-value">50%</span>
+                        </div>
+                        <input type="range" class="slider" id="ctrl-lighting-slider" min="0" max="100" value="50">
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">目标温度</span>
+                            <span class="control-value" id="ctrl-temp-value">24°C</span>
+                        </div>
+                        <input type="range" class="slider" id="ctrl-temp-slider" min="16" max="32" value="24">
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span class="control-name">通风量</span>
+                            <span class="control-value" id="ctrl-ventilation-value">50%</span>
+                        </div>
+                        <input type="range" class="slider" id="ctrl-ventilation-slider" min="0" max="100" value="50">
+                    </div>
+                    
+                    <div class="control-group">
+                        <button class="btn btn-primary" id="apply-control-btn" style="width: 100%;">
+                            应用控制设置
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="simulation-tab" class="tab-content">
+            <div class="simulation-panel">
+                <h3 class="control-title" style="margin-bottom: 1rem;">
+                    <span>🎮</span> 模拟场景控制
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    通过设置模拟的人员数量和活动强度，测试系统的自适应调节能力。
+                </p>
+                
+                <div class="simulation-controls">
+                    <div class="input-group">
+                        <label>模拟人员数量</label>
+                        <input type="number" id="sim-people-count" min="0" max="20" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>活动强度 (0-1)</label>
+                        <input type="number" id="sim-activity" min="0" max="1" step="0.1" value="0.5">
+                    </div>
+                </div>
+                
+                <div class="control-group" style="margin-top: 1.5rem;">
+                    <div class="control-label">
+                        <span class="control-name">预设场景</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="setSimulationPreset('empty')">空房间</button>
+                        <button class="btn btn-secondary" onclick="setSimulationPreset('quiet')">安静办公</button>
+                        <button class="btn btn-secondary" onclick="setSimulationPreset('meeting')">会议模式</button>
+                        <button class="btn btn-secondary" onclick="setSimulationPreset('busy')">繁忙时段</button>
+                    </div>
+                </div>
+                
+                <div class="control-group" style="margin-top: 1.5rem;">
+                    <button class="btn btn-primary" id="apply-simulation-btn" style="width: 100%;">
+                        应用模拟场景
+                    </button>
+                </div>
+            </div>
+
+            <div class="chart-card" style="margin-top: 1.5rem;">
+                <h3 class="chart-title" style="margin-bottom: 1rem;">实时系统响应</h3>
+                <div class="chart-container" style="height: 400px;">
+                    <canvas id="simulation-response-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        let ws = null;
+        let environmentChart = null;
+        let energyChart = null;
+        let tempHistoryChart = null;
+        let humidityHistoryChart = null;
+        let energyPieChart = null;
+        let energyComparisonChart = null;
+        let carbonTrendChart = null;
+        let simulationResponseChart = null;
+        
+        const historyData = {
+            timestamps: [],
+            temperature: [],
+            humidity: [],
+            co2: [],
+            occupancy: [],
+            activity: [],
+            lightingPower: [],
+            hvacPower: [],
+            ventilationPower: [],
+            totalPower: [],
+            carbonSaved: []
+        };
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#94a3b8' }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: {
+                            displayFormats: {
+                                second: 'HH:mm:ss',
+                                minute: 'HH:mm'
+                            }
+                        },
+                        grid: { color: 'rgba(71, 85, 105, 0.3)' },
+                        ticks: { color: '#94a3b8' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(71, 85, 105, 0.3)' },
+                        ticks: { color: '#94a3b8' }
+                    }
+                }
+            };
+
+            const envCtx = document.getElementById('environment-chart').getContext('2d');
+            environmentChart = new Chart(envCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '温度 (°C)',
+                            data: [],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: '湿度 (%)',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        ...chartOptions.scales,
+                        y: {
+                            ...chartOptions.scales.y,
+                            title: { display: true, text: '温度 (°C)', color: '#94a3b8' }
+                        },
+                        y1: {
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#94a3b8' },
+                            title: { display: true, text: '湿度 (%)', color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+
+            const energyCtx = document.getElementById('energy-chart').getContext('2d');
+            energyChart = new Chart(energyCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '总能耗 (kW)',
+                            data: [],
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: '人员数量',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        ...chartOptions.scales,
+                        y: {
+                            ...chartOptions.scales.y,
+                            title: { display: true, text: '能耗 (kW)', color: '#94a3b8' }
+                        },
+                        y1: {
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#94a3b8' },
+                            title: { display: true, text: '人员数', color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+
+            const tempHistoryCtx = document.getElementById('temp-history-chart').getContext('2d');
+            tempHistoryChart = new Chart(tempHistoryCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '温度 (°C)',
+                        data: [],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: chartOptions
+            });
+
+            const humidityHistoryCtx = document.getElementById('humidity-history-chart').getContext('2d');
+            humidityHistoryChart = new Chart(humidityHistoryCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '湿度 (%)',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: chartOptions
+            });
+
+            const pieCtx = document.getElementById('energy-pie-chart').getContext('2d');
+            energyPieChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['照明', 'HVAC', '通风'],
+                    datasets: [{
+                        data: [1, 1, 1],
+                        backgroundColor: [
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(16, 185, 129, 0.8)'
+                        ],
+                        borderColor: [
+                            '#f59e0b',
+                            '#3b82f6',
+                            '#10b981'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+
+            const comparisonCtx = document.getElementById('energy-comparison-chart').getContext('2d');
+            energyComparisonChart = new Chart(comparisonCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['照明', 'HVAC', '通风'],
+                    datasets: [
+                        {
+                            label: '当前能耗',
+                            data: [0, 0, 0],
+                            backgroundColor: 'rgba(16, 185, 129, 0.8)'
+                        },
+                        {
+                            label: '基准能耗',
+                            data: [1, 3, 0.5],
+                            backgroundColor: 'rgba(148, 163, 184, 0.5)'
+                        }
+                    ]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(71, 85, 105, 0.3)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            title: { display: true, text: '功率 (kW)', color: '#94a3b8' },
+                            grid: { color: 'rgba(71, 85, 105, 0.3)' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+
+            const carbonCtx = document.getElementById('carbon-trend-chart').getContext('2d');
+            carbonTrendChart = new Chart(carbonCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '累计减碳 (kg)',
+                            data: [],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: chartOptions
+            });
+
+            const simCtx = document.getElementById('simulation-response-chart').getContext('2d');
+            simulationResponseChart = new Chart(simCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '人员数量',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            tension: 0.4
+                        },
+                        {
+                            label: '总能耗 (kW)',
+                            data: [],
+                            borderColor: '#f59e0b',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: chartOptions
+            });
+        }
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//localhost:8000/api/v1/dashboard/ws`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                updateDashboard(data);
+                updateHistory(data);
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket disconnected, reconnecting in 3s...');
+                setTimeout(connectWebSocket, 3000);
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        function updateDashboard(data) {
+            const now = new Date();
+            document.getElementById('last-update').textContent = now.toLocaleTimeString();
+
+            if (data.environment) {
+                const env = data.environment;
+                
+                document.getElementById('current-temp').textContent = env.temperature?.toFixed(1) || '--';
+                document.getElementById('env-temp').textContent = env.temperature?.toFixed(1) || '--';
+                document.getElementById('env-humidity').textContent = env.humidity?.toFixed(1) || '--';
+                document.getElementById('env-co2').textContent = env.co2?.toFixed(0) || '--';
+                document.getElementById('env-lux').textContent = env.lux?.toFixed(0) || '--';
+                document.getElementById('env-pressure').textContent = env.pressure?.toFixed(1) || '--';
+
+                const tempProgress = Math.min(100, Math.max(0, ((env.temperature || 24) - 16) / 16 * 100));
+                const humidityProgress = Math.min(100, Math.max(0, (env.humidity || 50) / 100 * 100));
+                const co2Progress = Math.min(100, Math.max(0, (env.co2 || 400) / 1500 * 100));
+                const luxProgress = Math.min(100, Math.max(0, (env.lux || 500) / 1000 * 100));
+
+                document.getElementById('temp-progress').style.width = `${tempProgress}%`;
+                document.getElementById('humidity-progress').style.width = `${humidityProgress}%`;
+                document.getElementById('co2-progress').style.width = `${co2Progress}%`;
+                document.getElementById('lux-progress').style.width = `${luxProgress}%`;
+            }
+
+            if (data.occupancy) {
+                const occ = data.occupancy;
+                
+                document.getElementById('occupancy-count').textContent = occ.person_count || 0;
+                document.getElementById('detected-people').textContent = occ.person_count || 0;
+                document.getElementById('activity-level').textContent = (occ.activity_intensity || 0).toFixed(2);
+                
+                const activityProgress = (occ.activity_intensity || 0) * 100;
+                document.getElementById('activity-progress').style.width = `${activityProgress}%`;
+                
+                const confidenceProgress = (occ.confidence || 0) * 100;
+                document.getElementById('detection-confidence').textContent = `${(occ.confidence || 0).toFixed(2)}`;
+                document.getElementById('confidence-progress').style.width = `${confidenceProgress}%`;
+
+                const positionsDiv = document.getElementById('people-positions');
+                if (occ.people_positions && occ.people_positions.length > 0) {
+                    positionsDiv.innerHTML = occ.people_positions.map((p, i) => 
+                        `<div style="margin-bottom: 0.5rem;">人员 ${i + 1}: (${p.x?.toFixed(1) || '--'}, ${p.y?.toFixed(1) || '--'})</div>`
+                    ).join('');
+                } else {
+                    positionsDiv.textContent = '暂无人员检测数据';
+                }
+            }
+
+            if (data.control) {
+                const ctrl = data.control;
+                
+                if (ctrl.lighting) {
+                    document.getElementById('lighting-level-value').textContent = `${((ctrl.lighting.level || 0) * 100).toFixed(0)}%`;
+                    document.getElementById('lighting-power').textContent = `${(ctrl.lighting.power || 0).toFixed(2)} kW`;
+                    document.getElementById('lighting-slider').value = (ctrl.lighting.level || 0) * 100;
+                    document.getElementById('lighting-energy').textContent = (ctrl.lighting.power || 0).toFixed(2);
+                    
+                    const lightingStatus = document.getElementById('lighting-status');
+                    if (ctrl.lighting.status) {
+                        lightingStatus.textContent = '运行中';
+                        lightingStatus.className = 'status-badge on';
+                    } else {
+                        lightingStatus.textContent = '已关闭';
+                        lightingStatus.className = 'status-badge off';
+                    }
+                }
+                
+                if (ctrl.hvac) {
+                    document.getElementById('hvac-target-temp').textContent = `${ctrl.hvac.target_temp?.toFixed(1) || '--'} °C`;
+                    document.getElementById('hvac-mode').textContent = ctrl.hvac.mode || '--';
+                    document.getElementById('hvac-power').textContent = `${(ctrl.hvac.power || 0).toFixed(2)} kW`;
+                    document.getElementById('hvac-temp-slider').value = ctrl.hvac.target_temp || 24;
+                    document.getElementById('hvac-energy').textContent = (ctrl.hvac.power || 0).toFixed(2);
+                    
+                    const hvacStatus = document.getElementById('hvac-status');
+                    if (ctrl.hvac.status) {
+                        hvacStatus.textContent = ctrl.hvac.mode || '运行中';
+                        hvacStatus.className = 'status-badge on';
+                    } else {
+                        hvacStatus.textContent = '待机';
+                        hvacStatus.className = 'status-badge off';
+                    }
+                }
+                
+                if (ctrl.ventilation) {
+                    document.getElementById('ventilation-level-value').textContent = `${((ctrl.ventilation.level || 0) * 100).toFixed(0)}%`;
+                    document.getElementById('ventilation-power').textContent = `${(ctrl.ventilation.power || 0).toFixed(2)} kW`;
+                    document.getElementById('ventilation-slider').value = (ctrl.ventilation.level || 0) * 100;
+                    document.getElementById('ventilation-energy').textContent = (ctrl.ventilation.power || 0).toFixed(2);
+                    
+                    const ventStatus = document.getElementById('ventilation-status');
+                    if (ctrl.ventilation.status) {
+                        ventStatus.textContent = '运行中';
+                        ventStatus.className = 'status-badge on';
+                    } else {
+                        ventStatus.textContent = '已关闭';
+                        ventStatus.className = 'status-badge off';
+                    }
+                }
+            }
+
+            if (data.energy) {
+                const energy = data.energy;
+                
+                document.getElementById('total-power').textContent = (energy.total || 0).toFixed(2);
+                document.getElementById('total-energy').textContent = (energy.total || 0).toFixed(2);
+                document.getElementById('ventilation-energy').textContent = (energy.ventilation || 0).toFixed(2);
+                
+                document.getElementById('savings-percentage').textContent = `${(energy.savings_percentage || 0).toFixed(1)}%`;
+                document.getElementById('comfort-score').textContent = (energy.comfort_score || 0).toFixed(2);
+                
+                const savingsProgress = Math.min(100, energy.savings_percentage || 0);
+                const comfortProgress = Math.min(100, (energy.comfort_score || 0) * 100);
+                
+                document.getElementById('savings-progress').style.width = `${savingsProgress}%`;
+                document.getElementById('comfort-progress').style.width = `${comfortProgress}%`;
+
+                if (energyPieChart) {
+                    energyPieChart.data.datasets[0].data = [
+                        energy.lighting || 1,
+                        energy.hvac || 1,
+                        energy.ventilation || 1
+                    ];
+                    energyPieChart.update();
+                }
+
+                if (energyComparisonChart) {
+                    energyComparisonChart.data.datasets[0].data = [
+                        energy.lighting || 0,
+                        energy.hvac || 0,
+                        energy.ventilation || 0
+                    ];
+                    energyComparisonChart.update();
+                }
+            }
+
+            if (data.carbon) {
+                const carbon = data.carbon;
+                
+                document.getElementById('carbon-current').textContent = (carbon.carbon_emission_rate_kg_per_hour || 0).toFixed(2);
+                document.getElementById('carbon-total-saved').textContent = (carbon.accumulated?.total_carbon_saved_kg || 0).toFixed(2);
+                document.getElementById('carbon-savings-rate').textContent = (carbon.carbon_savings_percentage || 0).toFixed(1);
+                document.getElementById('carbon-source').textContent = carbon.energy_source || '--';
+                document.getElementById('carbon-saved').textContent = (carbon.accumulated?.total_carbon_saved_kg || 0).toFixed(2);
+                
+                if (carbon.environmental_equivalents) {
+                    document.getElementById('trees-equivalent').textContent = carbon.environmental_equivalents.trees_planted?.toFixed(2) || '0';
+                    document.getElementById('cars-equivalent').textContent = carbon.environmental_equivalents.cars_driven_km?.toFixed(2) || '0';
+                }
+            }
+        }
+
+        function updateHistory(data) {
+            const now = new Date();
+            
+            if (historyData.timestamps.length > 100) {
+                historyData.timestamps.shift();
+                historyData.temperature.shift();
+                historyData.humidity.shift();
+                historyData.occupancy.shift();
+                historyData.totalPower.shift();
+                historyData.carbonSaved.shift();
+            }
+            
+            historyData.timestamps.push(now);
+            
+            if (data.environment) {
+                historyData.temperature.push(data.environment.temperature || 0);
+                historyData.humidity.push(data.environment.humidity || 0);
+            }
+            
+            if (data.occupancy) {
+                historyData.occupancy.push(data.occupancy.person_count || 0);
+            }
+            
+            if (data.energy) {
+                historyData.totalPower.push(data.energy.total || 0);
+            }
+            
+            if (data.carbon && data.carbon.accumulated) {
+                historyData.carbonSaved.push(data.carbon.accumulated.total_carbon_saved_kg || 0);
+            }
+
+            if (environmentChart && historyData.timestamps.length > 2) {
+                environmentChart.data.labels = historyData.timestamps.slice(-50);
+                environmentChart.data.datasets[0].data = historyData.temperature.slice(-50);
+                environmentChart.data.datasets[1].data = historyData.humidity.slice(-50);
+                environmentChart.update('none');
+            }
+
+            if (energyChart && historyData.timestamps.length > 2) {
+                energyChart.data.labels = historyData.timestamps.slice(-50);
+                energyChart.data.datasets[0].data = historyData.totalPower.slice(-50);
+                energyChart.data.datasets[1].data = historyData.occupancy.slice(-50);
+                energyChart.update('none');
+            }
+
+            if (tempHistoryChart && historyData.timestamps.length > 2) {
+                tempHistoryChart.data.labels = historyData.timestamps.slice(-50);
+                tempHistoryChart.data.datasets[0].data = historyData.temperature.slice(-50);
+                tempHistoryChart.update('none');
+            }
+
+            if (humidityHistoryChart && historyData.timestamps.length > 2) {
+                humidityHistoryChart.data.labels = historyData.timestamps.slice(-50);
+                humidityHistoryChart.data.datasets[0].data = historyData.humidity.slice(-50);
+                humidityHistoryChart.update('none');
+            }
+
+            if (carbonTrendChart && historyData.timestamps.length > 2) {
+                carbonTrendChart.data.labels = historyData.timestamps.slice(-50);
+                carbonTrendChart.data.datasets[0].data = historyData.carbonSaved.slice(-50);
+                carbonTrendChart.update('none');
+            }
+
+            if (simulationResponseChart && historyData.timestamps.length > 2) {
+                simulationResponseChart.data.labels = historyData.timestamps.slice(-50);
+                simulationResponseChart.data.datasets[0].data = historyData.occupancy.slice(-50);
+                simulationResponseChart.data.datasets[1].data = historyData.totalPower.slice(-50);
+                simulationResponseChart.update('none');
+            }
+        }
+
+        function setupEventListeners() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    btn.classList.add('active');
+                    const tabId = btn.dataset.tab + '-tab';
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+
+            const ctrlLightingSlider = document.getElementById('ctrl-lighting-slider');
+            const ctrlTempSlider = document.getElementById('ctrl-temp-slider');
+            const ctrlVentilationSlider = document.getElementById('ctrl-ventilation-slider');
+
+            if (ctrlLightingSlider) {
+                ctrlLightingSlider.addEventListener('input', (e) => {
+                    document.getElementById('ctrl-lighting-value').textContent = e.target.value + '%';
+                });
+            }
+
+            if (ctrlTempSlider) {
+                ctrlTempSlider.addEventListener('input', (e) => {
+                    document.getElementById('ctrl-temp-value').textContent = e.target.value + '°C';
+                });
+            }
+
+            if (ctrlVentilationSlider) {
+                ctrlVentilationSlider.addEventListener('input', (e) => {
+                    document.getElementById('ctrl-ventilation-value').textContent = e.target.value + '%';
+                });
+            }
+
+            const applyControlBtn = document.getElementById('apply-control-btn');
+            if (applyControlBtn) {
+                applyControlBtn.addEventListener('click', async () => {
+                    const lightingLevel = document.getElementById('ctrl-lighting-slider').value / 100;
+                    const tempTarget = parseFloat(document.getElementById('ctrl-temp-slider').value);
+                    const ventilationLevel = document.getElementById('ctrl-ventilation-slider').value / 100;
+
+                    try {
+                        const response = await fetch(
+                            `${API_BASE}/dashboard/control/override?lighting_level=${lightingLevel}&temperature_target=${tempTarget}&ventilation_level=${ventilationLevel}`,
+                            { method: 'POST' }
+                        );
+                        const result = await response.json();
+                        showNotification('控制设置已应用', 'success');
+                    } catch (error) {
+                        showNotification('应用控制设置失败', 'error');
+                    }
+                });
+            }
+
+            const resetAdaptiveBtn = document.getElementById('reset-adaptive-btn');
+            if (resetAdaptiveBtn) {
+                resetAdaptiveBtn.addEventListener('click', async () => {
+                    try {
+                        await fetch(`${API_BASE}/dashboard/control/reset`, { method: 'POST' });
+                        showNotification('已重置为自适应模式', 'success');
+                    } catch (error) {
+                        showNotification('重置失败', 'error');
+                    }
+                });
+            }
+
+            const applySimulationBtn = document.getElementById('apply-simulation-btn');
+            if (applySimulationBtn) {
+                applySimulationBtn.addEventListener('click', async () => {
+                    const peopleCount = parseInt(document.getElementById('sim-people-count').value) || 0;
+                    const activity = parseFloat(document.getElementById('sim-activity').value) || 0;
+
+                    try {
+                        const response = await fetch(
+                            `${API_BASE}/dashboard/simulation/set?people_count=${peopleCount}&activity_level=${activity}`,
+                            { method: 'POST' }
+                        );
+                        const result = await response.json();
+                        showNotification(`模拟场景已应用: ${peopleCount} 人`, 'success');
+                    } catch (error) {
+                        showNotification('应用模拟场景失败', 'error');
+                    }
+                });
+            }
+        }
+
+        function showNotification(message, type = 'success') {
+            const existing = document.querySelector('.notification');
+            if (existing) existing.remove();
+
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        window.setSimulationPreset = function(preset) {
+            const peopleInput = document.getElementById('sim-people-count');
+            const activityInput = document.getElementById('sim-activity');
+
+            const presets = {
+                'empty': { people: 0, activity: 0.0 },
+                'quiet': { people: 2, activity: 0.2 },
+                'meeting': { people: 5, activity: 0.5 },
+                'busy': { people: 10, activity: 0.8 }
+            };
+
+            const presetData = presets[preset] || presets['empty'];
+            
+            if (peopleInput) peopleInput.value = presetData.people;
+            if (activityInput) activityInput.value = presetData.activity;
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            setupEventListeners();
+            connectWebSocket();
+        });
+    </script>
+</body>
+</html>
