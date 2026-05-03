@@ -4,21 +4,83 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 import os
+import logging
+import sys
 
 from app.config import settings
 from app.database import init_db
 from app.routers import dashboard
-from app.routers.dashboard import broadcast_update
+from app.routers.dashboard import (
+    broadcast_update,
+    initialize_services,
+    shutdown_services
+)
 from app.data_manager import building_system
+from app.utils.websocket_manager import get_ws_manager
+from app.utils.broadcast_service import get_broadcast_service
+from app.utils.security import get_security_manager, get_rate_limiter
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.StreamHandler(sys.stdout)
+    ]
+)
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logger.info("=" * 60)
+    logger.info("Starting 灵动智碳 - 动态节能建筑系统")
+    logger.info("=" * 60)
+    
+    logger.info("Step 1/5: Initializing database...")
     await init_db()
+    logger.info("Database initialized successfully")
+    
+    logger.info("Step 2/5: Starting dashboard services...")
+    await initialize_services()
+    logger.info("Dashboard services started: WebSocket Manager, Broadcast Service, Security Manager")
+    
+    logger.info("Step 3/5: Starting building system...")
     if not building_system.is_running():
         await building_system.start()
+        logger.info("Building system started with 100ms update interval")
+    else:
+        logger.info("Building system already running")
+    
+    logger.info("Step 4/5: Registering update callbacks...")
     building_system.add_update_callback(broadcast_update)
+    logger.info("Broadcast callback registered")
+    
+    logger.info("=" * 60)
+    logger.info("System startup complete!")
+    logger.info(f"API endpoint: http://localhost:8000{settings.API_V1_STR}")
+    logger.info(f"API docs: http://localhost:8000/docs")
+    logger.info("=" * 60)
+    
     yield
+    
+    logger.info("\n" + "=" * 60)
+    logger.info("Shutting down system...")
+    logger.info("=" * 60)
+    
+    logger.info("Step 1/3: Stopping dashboard services...")
+    await shutdown_services()
+    logger.info("Dashboard services stopped")
+    
+    logger.info("Step 2/3: Stopping building system...")
+    if building_system.is_running():
+        await building_system.stop()
+        logger.info("Building system stopped")
+    
+    logger.info("Step 3/3: Cleanup complete")
+    logger.info("=" * 60)
+    logger.info("System shutdown complete")
+    logger.info("=" * 60)
 
 
 app = FastAPI(
